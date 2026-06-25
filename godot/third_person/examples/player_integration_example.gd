@@ -8,8 +8,38 @@ extends CharacterBody3D
 
 @onready var camera_rig: ThirdPersonCameraRig = $ThirdPersonCameraRig
 @onready var throw_point: Marker3D = $Model/ThrowPoint
+@onready var model: Node3D = $Model
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+
+
+func _ready() -> void:
+	update_model_visuals()
+
+
+func update_model_visuals() -> void:
+	# WICHTIG: Kein super.update_model_visuals() — CharacterBody3D hat diese Methode nicht.
+	var is_local := is_multiplayer_authority()
+
+	# Third person: voller Körper für alle sichtbar (auch für dich selbst).
+	if model:
+		model.visible = true
+
+	# Alte FPS-Teile ausblenden, falls dein Template die noch hat.
+	var fps_arms := get_node_or_null("FPSArms")
+	if fps_arms:
+		fps_arms.visible = false
+
+	var fps_weapon := get_node_or_null("FPSWeapon")
+	if fps_weapon:
+		fps_weapon.visible = false
+
+	# Optional: Namensschild nur über anderen Spielern.
+	var name_label := get_node_or_null("NameLabel") as Node3D
+	if name_label:
+		name_label.visible = not is_local
+
+	# Kamera macht das Rig selbst — hier nichts mit cam_holder machen.
 
 
 func _physics_process(delta: float) -> void:

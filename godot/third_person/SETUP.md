@@ -188,12 +188,75 @@ Am `ThirdPersonCameraRig` im Inspector:
 
 | Problem | Lösung |
 |---|---|
+| `update_model_visuals` not found in base self | `super.update_model_visuals()` entfernen — siehe Abschnitt unten |
 | Schwarzer Bildschirm | `set_multiplayer_authority(peer_id)` beim Spawn prüfen |
 | Keine Kamera-Bewegung | `is_multiplayer_authority()` muss `true` sein für lokalen Player |
 | Immer noch FPS | Alte Kamera löschen / `current = false` |
 | Kamera in Wänden | `spring_collision_mask` auf dein Level-Layer setzen |
 | Bananen aus der Luft | `ThrowPoint` an die Hand im Model setzen |
 | Remote-Spieler steuerbar | Input-Checks mit `is_multiplayer_authority()` fehlen |
+
+---
+
+## Fix: `update_model_visuals` (not found in base self)
+
+Dieser Fehler kommt fast immer von `super.update_model_visuals()`.
+Die Parent-Klasse `CharacterBody3D` hat diese Methode **nicht**.
+
+### 1. Alte Version löschen / ersetzen
+
+Entferne in deinem Player-Script:
+
+```gdscript
+super.update_model_visuals()           # RAUS
+cam_holder.camera.clear_current()      # RAUS (macht das Camera-Rig)
+```
+
+### 2. Diese Version reinkopieren
+
+```gdscript
+@onready var model: Node3D = $Model
+
+func _ready() -> void:
+	update_model_visuals()
+
+func update_model_visuals() -> void:
+	var is_local := is_multiplayer_authority()
+
+	if model:
+		model.visible = true
+
+	var fps_arms := get_node_or_null("FPSArms")
+	if fps_arms:
+		fps_arms.visible = false
+
+	var fps_weapon := get_node_or_null("FPSWeapon")
+	if fps_weapon:
+		fps_weapon.visible = false
+
+	var name_label := get_node_or_null("NameLabel") as Node3D
+	if name_label:
+		name_label.visible = not is_local
+```
+
+### 3. Node-Namen anpassen
+
+Falls deine Nodes anders heißen, Pfade ändern:
+
+| Beispiel im Script | Dein Node |
+|---|---|
+| `$Model` | dein Character-Mesh |
+| `FPSArms` | erste-Person-Arme (falls vorhanden) |
+| `FPSWeapon` | FPS-Waffen-Viewmodel (falls vorhanden) |
+| `NameLabel` | Namensschild (optional) |
+
+Nodes die du nicht hast, einfach ignorieren — `get_node_or_null` crasht nicht.
+
+### 4. Wo aufrufen?
+
+- In `_ready()` einmal: `update_model_visuals()`
+- Nicht in `_physics_process` jedes Frame (unnötig)
+- Kamera **nicht** hier steuern — das macht `ThirdPersonCameraRig`
 
 ---
 
