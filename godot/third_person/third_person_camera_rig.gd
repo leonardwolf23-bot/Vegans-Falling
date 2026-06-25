@@ -119,7 +119,6 @@ func _setup_nodes() -> void:
 	_spring_arm.spring_length = spring_length
 	_spring_arm.collision_mask = spring_collision_mask
 	_spring_arm.margin = spring_collision_margin
-	_spring_arm.spring_arm_ratio = 0.5
 
 	_camera.fov = fov
 	_camera.current = false
